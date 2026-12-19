@@ -1,0 +1,9 @@
+ShipperId,FullName,Phone,Email,HireDate,Active,VehicleType,Plate,MaxLoadKg,Status,CurrentLoadKg,ActiveTasks
+SHP01,Nguyễn Văn Hùng,0911111101,hung.nv@delivery.vn,2024-01-10,True,MOTORBIKE,29B1-12345,30,RANH,0,0
+SHP02,Trần Văn Dũng,0911111102,dung.tv@delivery.vn,2024-02-15,True,MOTORBIKE,29B1-23456,30,DANG_GIAO,3.5,1
+SHP03,Lê Minh Tuấn,0911111103,tuan.lm@delivery.vn,2024-03-01,True,MOTORBIKE,43C1-34567,30,DANG_GIAO,6,2
+SHP04,Phạm Quốc Cường,0911111104,cuong.pq@delivery.vn,2024-04-20,True,MOTORBIKE,29D1-45678,30,DANG_GIAO,1.5,1
+SHP05,Vũ Hoàng Long,0911111105,long.vh@delivery.vn,2024-05-12,False,MOTORBIKE,59X1-56789,30,NGHI,0,0
+SHP06,Đinh Công Thành,0911111106,thanh.dc@delivery.vn,2024-01-25,True,VAN,29C-67890,500,RANH,0,0
+SHP07,Bùi Thế Vinh,0911111107,vinh.bt@delivery.vn,2024-06-05,True,VAN,51C-78901,500,DANG_GIAO,45,1
+SHP08,Huỳnh Tấn Phát,0911111108,phat.ht@delivery.vn,2024-07-18,True,VAN,51C-89012,500,DANG_GIAO,28,1

@@ -1,0 +1,11 @@
+CustomerId,FullName,Phone,Email,Tier,Addresses
+KH001,Nguyễn Minh Anh,0901234567,anh.nm@gmail.com,VIP,12 Nguyễn Trãi|Thanh Xuân Trung|Thanh Xuân|Hà Nội;88 Lê Lợi|Bến Thành|Quận 1|TP.HCM
+KH002,Trần Quốc Bảo,0912345678,bao.tq@gmail.com,THUONG,45 Cầu Giấy|Quan Hoa|Cầu Giấy|Hà Nội;120 Pasteur|Bến Nghé|Quận 1|TP.HCM
+KH003,Lê Thu Hà,0923456789,ha.lt@gmail.com,VIP,25 Nguyễn Văn Linh|Tân Phong|Quận 7|TP.HCM;18 Lý Thường Kiệt|Trần Hưng Đạo|Hoàn Kiếm|Hà Nội
+KH004,Phạm Đức Duy,0934567890,duy.pd@gmail.com,THUONG,77 Kim Mã|Kim Mã|Ba Đình|Hà Nội
+KH005,Võ Ngọc Lan,0945678901,lan.vn@gmail.com,VIP,300 Cộng Hòa|Phường 13|Tân Bình|TP.HCM
+KH006,Hoàng Tuấn Kiệt,0956789012,kiet.ht@gmail.com,THUONG,56 Bạch Đằng|Hải Châu 1|Hải Châu|Đà Nẵng;210 Võ Văn Ngân|Bình Thọ|Thủ Đức|TP.HCM
+KH007,Đặng Thảo Vy,0967890123,vy.dt@gmail.com,THUONG,19 Lạch Tray|Lạch Tray|Ngô Quyền|Hải Phòng;102 Giải Phóng|Phương Mai|Đống Đa|Hà Nội
+KH008,Bùi Quang Huy,0978901234,huy.bq@gmail.com,VIP,15 Hòa Bình|Tân An|Ninh Kiều|Cần Thơ;66 Điện Biên Phủ|Đa Kao|Quận 1|TP.HCM
+KH009,Đỗ Mai Phương,0989012345,phuong.dm@gmail.com,THUONG,34 Chùa Bộc|Quang Trung|Đống Đa|Hà Nội
+KH010,Ngô Gia Hưng,0909876543,hung.ng@gmail.com,THUONG,105 Hùng Vương|Vĩnh Trung|Thanh Khê|Đà Nẵng
