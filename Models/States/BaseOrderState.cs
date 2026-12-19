@@ -3,9 +3,6 @@ using OOP_CK.Exceptions;
 
 namespace OOP_CK.Models.States;
 
-/// <summary>
-/// Lop co so mac dinh nem BusinessRuleException cho moi hanh dong khong hop le (BR6).
-/// </summary>
 public abstract class BaseOrderState : IOrderState
 {
     public abstract OrderStatus Status { get; }

@@ -2,9 +2,6 @@ using OOP_CK.Common;
 
 namespace OOP_CK.Models.Vehicles;
 
-/// <summary>
-/// Xe tai nho: tai toi da 500kg, cho duoc hang cong kenh.
-/// </summary>
 public class Van : Vehicle
 {
     public Van(string plate)

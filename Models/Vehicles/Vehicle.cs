@@ -2,9 +2,6 @@ using OOP_CK.Common;
 
 namespace OOP_CK.Models.Vehicles;
 
-/// <summary>
-/// Lop truu tuong phuong tien van chuyen (da hinh CanCarry).
-/// </summary>
 public abstract class Vehicle
 {
     public string Plate { get; }

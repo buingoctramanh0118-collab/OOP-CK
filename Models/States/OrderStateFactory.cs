@@ -2,9 +2,6 @@ using OOP_CK.Enums;
 
 namespace OOP_CK.Models.States;
 
-/// <summary>
-/// Dung lai doi tuong IOrderState tu enum OrderStatus khi doc tu CSV.
-/// </summary>
 public static class OrderStateFactory
 {
     public static IOrderState Of(OrderStatus status) => status switch
