@@ -34,7 +34,7 @@ public class Shipper : Employee
         }
         ActiveTasks = activeTasks;
 
-        // Kiểm tra nhất quán trạng thái khởi tạo
+        // Kiểm tra nhất quán trạng thái khi khởi tạo
         if (!Active && status != ShipperStatus.NGHI)
         {
             throw new BusinessRuleException("Nhân viên đã nghỉ việc thì trạng thái phải là NGHI.");
@@ -52,10 +52,15 @@ public class Shipper : Employee
             throw new BusinessRuleException("Shipper chưa có đơn nào thì không thể ở trạng thái DANG_GIAO.");
         }
 
-        // Nếu không phải NGHI thì suy ra trạng thái chuẩn từ ActiveTasks
-        Status = status == ShipperStatus.NGHI
-            ? ShipperStatus.NGHI
-            : (ActiveTasks > 0 ? ShipperStatus.DANG_GIAO : ShipperStatus.RANH);
+        // KHÔI PHỤC VẾ GÁN STATUS ĐẦY ĐỦ:
+        if (status == ShipperStatus.NGHI)
+        {
+            Status = ShipperStatus.NGHI;
+        }
+        else
+        {
+            Status = ActiveTasks > 0 ? ShipperStatus.DANG_GIAO : ShipperStatus.RANH;
+        }
     }
 
     public bool CanTake(Parcel parcel)
@@ -116,7 +121,6 @@ public class Shipper : Employee
         }
     }
 
-    // Chuyển shipper sang trạng thái tạm nghỉ (NGHI)
     public void GoOffDuty()
     {
         if (!Active)
@@ -132,7 +136,6 @@ public class Shipper : Employee
         Status = ShipperStatus.NGHI;
     }
 
-    // Cho shipper quay lại trạng thái sẵn sàng (RANH)
     public void GoAvailable()
     {
         if (!Active)
@@ -150,7 +153,7 @@ public class Shipper : Employee
         if (CurrentLoadKg > newVehicle.MaxLoadKg)
         {
             throw new BusinessRuleException(
-                $"Không thể đổi sang xe {newVehicle.LicensePlate}: tải hiện tại {CurrentLoadKg:0.##} kg vượt quá mức tối đa {newVehicle.MaxLoadKg:0.##} kg.");
+                $"Không thể đổi sang xe {newVehicle.Plate}: tải hiện tại {CurrentLoadKg:0.##} kg vượt quá mức tối đa {newVehicle.MaxLoadKg:0.##} kg.");
         }
 
         Vehicle = newVehicle;
