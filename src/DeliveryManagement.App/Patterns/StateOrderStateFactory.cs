@@ -2,7 +2,6 @@ using DeliveryManagement.App.Enums;
 
 namespace DeliveryManagement.App.Patterns.State;
 
-/// <summary>Trả về đối tượng trạng thái ứng với <see cref="OrderStatus"/>. Các trạng thái không có dữ liệu riêng nên dùng chung một thể hiện.</summary>
 public static class OrderStateFactory
 {
     private static readonly Dictionary<OrderStatus, IOrderState> States = new()
