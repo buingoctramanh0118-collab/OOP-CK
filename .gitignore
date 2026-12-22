@@ -1,6 +1,5 @@
 bin/
 obj/
-.vs/
-.vscode/
 *.user
-*.suo
+.vs/
+src/DeliveryManagement.App/Data/*.csv

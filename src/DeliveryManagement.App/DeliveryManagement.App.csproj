@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>DeliveryManagement.App</RootNamespace>
+    <AssemblyName>DeliveryManagement</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Cho phép project test truy cập các thành viên internal (Restore...) -->
+    <InternalsVisibleTo Include="DeliveryManagement.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- File cấu hình các ngưỡng nghiệp vụ, đổi số mà không cần biên dịch lại -->
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>
