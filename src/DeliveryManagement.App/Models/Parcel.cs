@@ -9,7 +9,6 @@ public sealed class Parcel
 
     public decimal WeightKg { get; }
     public decimal DeclaredValue { get; }
-
     public Parcel(decimal weightKg, decimal declaredValue, decimal maxWeightKg = DefaultMaxWeightKg)
     {
         if (weightKg <= 0 || weightKg > maxWeightKg)
