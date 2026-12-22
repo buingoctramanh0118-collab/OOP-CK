@@ -1,11 +1,5 @@
 namespace DeliveryManagement.App.Enums;
 
-/// <summary>
-/// Các trạng thái trong vòng đời đơn hàng (máy trạng thái, BR5 và BR6).
-/// Chuỗi hợp lệ: Created → Assigned → PickedUp → InTransit → OutForDelivery → Delivered;
-/// nhánh lỗi: OutForDelivery → FailedAttempt → (giao lại | Returning → Returned);
-/// Created/Assigned → Cancelled.
-/// </summary>
 public enum OrderStatus
 {
     Created = 0,

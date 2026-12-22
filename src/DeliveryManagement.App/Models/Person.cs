@@ -2,9 +2,6 @@ using DeliveryManagement.App.Infrastructure;
 
 namespace DeliveryManagement.App.Models;
 
-/// <summary>
-/// Người dùng hệ thống có mã, tên, SĐT, email. Là lớp trừu tượng vì không có "người chung chung" nào được tạo ra.
-/// </summary>
 public abstract class Person
 {
     public string Id { get; }
