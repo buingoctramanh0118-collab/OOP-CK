@@ -4,10 +4,6 @@ using DeliveryManagement.App.Models;
 
 namespace DeliveryManagement.App.Patterns.State;
 
-/// <summary>
-/// Mặc định MỌI hành động đều bị từ chối bằng <see cref="BusinessRuleException"/> (không nhảy cóc trạng thái, BR6).
-/// Mỗi lớp trạng thái con chỉ ghi đè (override) những hành động được phép.
-/// </summary>
 public abstract class BaseOrderState : IOrderState
 {
     public abstract OrderStatus Status { get; }
