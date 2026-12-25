@@ -193,6 +193,273 @@ public class A5_BillingTests
     }
 }
 
+public class B1_DispatchTests
+{
+    private readonly TestApp _app = new();
+
+    [Fact]
+    public void Assign_Success()
+    {
+        var o = _app.Create(TestApp.Request(weight: 10));
+        var t = _app.Dispatch.Assign(o.Id, "S002");
+        Assert.Equal(OrderStatus.Assigned, o.Status);
+        Assert.Equal("S002", t.ShipperId);
+        var s = _app.Shippers.GetById("S002")!;
+        Assert.Equal(1, s.ActiveCount);
+        Assert.Equal(10m, s.CurrentLoadKg);
+    }
+
+    [Fact]
+    public void Assign_HeavyParcel_ToMotorbike_Throws_AndChangesNothing()
+    {
+        var o = _app.Create(TestApp.Request(weight: 31));
+        Assert.Throws<BusinessRuleException>(() => _app.Dispatch.Assign(o.Id, "S001"));
+        Assert.Equal(OrderStatus.Created, o.Status);
+        Assert.Equal(0, _app.Shippers.GetById("S001")!.ActiveCount);
+        Assert.Empty(_app.Tasks.GetAll());
+    }
+
+    [Fact]
+    public void Assign_16thOrder_Throws()
+    {
+        for (var i = 0; i < 15; i++)
+        {
+            _app.Dispatch.Assign(_app.Create(TestApp.Request(weight: 1)).Id, "S002");
+        }
+
+        var extra = _app.Create(TestApp.Request(weight: 1));
+        Assert.Throws<BusinessRuleException>(() => _app.Dispatch.Assign(extra.Id, "S002"));
+        Assert.Equal(OrderStatus.Created, extra.Status);
+    }
+
+    [Fact]
+    public void Assign_OffDutyShipper_Throws()
+    {
+        var o = _app.Create();
+        Assert.Throws<BusinessRuleException>(() => _app.Dispatch.Assign(o.Id, "S003"));
+    }
+
+    [Fact]
+    public void Assign_UnknownOrderOrShipper_Throws()
+    {
+        var o = _app.Create();
+        Assert.Throws<EntityNotFoundException>(() => _app.Dispatch.Assign("nope", "S001"));
+        Assert.Throws<EntityNotFoundException>(() => _app.Dispatch.Assign(o.Id, "S404"));
+    }
+
+    [Fact]
+    public void Assign_AlreadyAssigned_Throws_AndKeepsShipperLoad()
+    {
+        var (o, _) = _app.CreateAssigned();
+        Assert.Throws<BusinessRuleException>(() => _app.Dispatch.Assign(o.Id, "S002"));
+        Assert.Equal(1, _app.Shippers.GetById("S002")!.ActiveCount);
+    }
+
+    [Fact]
+    public void PendingOrders_OnlyCreated()
+    {
+        var a = _app.Create();
+        var b = _app.Create();
+        _app.Dispatch.Assign(a.Id, "S002");
+        Assert.Equal(new[] { b.Id }, _app.Dispatch.GetPendingOrders().Select(o => o.Id).ToArray());
+    }
+}
+
+public class B2_B3_B4_DeliveryTests
+{
+    private readonly TestApp _app = new();
+
+    [Fact]
+    public void PickUp_Success_AndWrongShipperRejected()
+    {
+        var (o, t) = _app.CreateAssigned();
+        Assert.Throws<EntityNotFoundException>(() => _app.Delivery.PickUp(t.Id, "S001"));
+        _app.Delivery.PickUp(t.Id, "S002");
+        Assert.Equal(OrderStatus.PickedUp, o.Status);
+    }
+
+    [Fact]
+    public void PickUp_UnknownTask_Throws() =>
+        Assert.Throws<EntityNotFoundException>(() => _app.Delivery.PickUp("TSK404"));
+
+    [Fact]
+    public void Complete_WithoutPickup_Throws_BR6()
+    {
+        var (o, t) = _app.CreateAssigned();
+        Assert.Throws<BusinessRuleException>(() => _app.Delivery.CompleteDelivery(t.Id));
+        Assert.Equal(OrderStatus.Assigned, o.Status);
+    }
+
+    [Fact]
+    public void Complete_Success_Commission70Percent_ReleasesLoad_ClosesTask()
+    {
+        var (o, t) = _app.CreateAssigned(TestApp.Request(weight: 3));   // cước 20.000
+        _app.GoOut(t);
+        _app.Delivery.CompleteDelivery(t.Id);
+
+        Assert.Equal(OrderStatus.Delivered, o.Status);
+        var task = _app.Tasks.GetById(t.Id)!;
+        Assert.Equal(14_000m, task.Commission);             // BR10: 70% × 20.000
+        Assert.False(task.IsActive);
+        var s = _app.Shippers.GetById("S002")!;
+        Assert.Equal(0, s.ActiveCount);
+        Assert.Equal(0m, s.CurrentLoadKg);
+        Assert.Throws<BusinessRuleException>(() => _app.Delivery.CompleteDelivery(t.Id));   // nhiệm vụ đã đóng
+    }
+
+    [Fact]
+    public void Failure_Once_GoesToFailedAttempt_ThenRedeliverAndSucceed()
+    {
+        var (o, t) = _app.CreateAssigned();
+        _app.GoOut(t);
+        _app.Delivery.ReportFailure(t.Id, FailureReason.CustomerAbsent);
+        Assert.Equal(OrderStatus.FailedAttempt, o.Status);
+        Assert.Equal(1, _app.Tasks.GetById(t.Id)!.AttemptCount);
+
+        _app.Delivery.Redeliver(t.Id);
+        _app.Delivery.CompleteDelivery(t.Id);
+        Assert.Equal(OrderStatus.Delivered, o.Status);
+        Assert.Equal(2, _app.Tasks.GetById(t.Id)!.AttemptCount);
+    }
+
+    [Fact]
+    public void Failure_WithoutReason_Throws()
+    {
+        var (_, t) = _app.CreateAssigned();
+        _app.GoOut(t);
+        Assert.Throws<ValidationException>(() => _app.Delivery.ReportFailure(t.Id, FailureReason.None));
+    }
+
+    [Fact]
+    public void Failure_BeforeDelivering_Throws_AndRecordsNoAttempt()
+    {
+        var (_, t) = _app.CreateAssigned();
+        Assert.Throws<BusinessRuleException>(() => _app.Delivery.ReportFailure(t.Id, FailureReason.WrongAddress));
+        Assert.Equal(0, _app.Tasks.GetById(t.Id)!.AttemptCount);
+    }
+
+    [Fact]
+    public void ThreeFailures_ReturnOrder_WithHalfFeeInvoice_AndFourthReportRejected()
+    {
+        var (o, t) = _app.CreateAssigned(TestApp.Request(weight: 1, cod: 300_000m));
+        _app.GoOut(t);
+        _app.Delivery.ReportFailure(t.Id, FailureReason.CustomerAbsent);
+        _app.Delivery.Redeliver(t.Id);
+        _app.Delivery.ReportFailure(t.Id, FailureReason.PhoneUnreachable);
+        _app.Delivery.Redeliver(t.Id);
+        _app.Delivery.ReportFailure(t.Id, FailureReason.CustomerRefused);
+
+        Assert.Equal(OrderStatus.Returned, o.Status);
+        Assert.Equal(3, _app.Tasks.GetById(t.Id)!.AttemptCount);
+
+        var statuses = _app.TrackingService.GetTimeline(o.Id).Select(e => e.Status).ToList();
+        Assert.Contains(OrderStatus.Returning, statuses);
+        Assert.Equal(OrderStatus.Returned, statuses[^1]);
+
+        var inv = _app.Invoices.GetByOrderId(o.Id)!;                 // BR9
+        Assert.True(inv.IsReturnInvoice);
+        Assert.Equal(_app.Fees.ReturnFee(o), inv.Subtotal);
+        Assert.Equal(Math.Round(o.ShippingFee / 2, 0, MidpointRounding.AwayFromZero), inv.Subtotal);
+        Assert.Empty(_app.Billing.GetPayments(o.Id));                // hàng hoàn thì không thu COD
+
+        Assert.Equal(0, _app.Shippers.GetById("S002")!.ActiveCount);
+        Assert.Throws<BusinessRuleException>(() => _app.Delivery.ReportFailure(t.Id, FailureReason.Other));   // BR8
+    }
+
+    [Fact]
+    public void ActiveTasks_ListsOnlyOpenTasksOfShipper()
+    {
+        var (_, t1) = _app.CreateAssigned(shipper: "S002");
+        var (_, t2) = _app.CreateAssigned(shipper: "S001");
+        var list = _app.Delivery.GetActiveTasks("S002");
+        Assert.Single(list);
+        Assert.Equal(t1.Id, list[0].TaskId);
+        Assert.NotEqual(t1.Id, t2.Id);
+    }
+
+    [Fact]
+    public void GetShipper_Unknown_Throws() =>
+        Assert.Throws<EntityNotFoundException>(() => _app.Delivery.GetShipper("S404"));
+}
+
+public class B5_ReportTests
+{
+    private readonly TestApp _app = new();
+
+    [Fact]
+    public void Summary_CountsByStatus_TotalFee_SuccessRate()
+    {
+        // 1 đơn giao xong, 1 đơn bị hoàn, 1 đơn hủy, 1 đơn mới
+        var (_, t1) = _app.CreateAssigned(TestApp.Request(weight: 1));
+        _app.GoOut(t1); _app.Delivery.CompleteDelivery(t1.Id);
+
+        var (_, t2) = _app.CreateAssigned(TestApp.Request(weight: 1));
+        _app.GoOut(t2);
+        _app.Delivery.ReportFailure(t2.Id, FailureReason.Other); _app.Delivery.Redeliver(t2.Id);
+        _app.Delivery.ReportFailure(t2.Id, FailureReason.Other); _app.Delivery.Redeliver(t2.Id);
+        _app.Delivery.ReportFailure(t2.Id, FailureReason.Other);
+
+        var cancelled = _app.Create(TestApp.Request(weight: 1));
+        _app.OrderService.CancelOrder(cancelled.Id);
+        _app.Create(TestApp.Request(weight: 1));
+
+        var today = _app.Time.GetLocalNow().DateTime;
+        var s = _app.Report.Summary(today, today);
+
+        Assert.Equal(4, s.TotalOrders);
+        Assert.Equal(1, s.CountByStatus[OrderStatus.Delivered]);
+        Assert.Equal(1, s.CountByStatus[OrderStatus.Returned]);
+        Assert.Equal(1, s.CountByStatus[OrderStatus.Cancelled]);
+        Assert.Equal(1, s.CountByStatus[OrderStatus.Created]);
+        Assert.Equal(45_000m, s.TotalFee);          // 3 đơn × 15.000, trừ đơn hủy
+        Assert.Equal(0.5m, s.SuccessRate);          // 1 / (1 + 1)
+    }
+
+    [Fact]
+    public void ShipperIncome_SumsCommission_InRange()
+    {
+        var (_, t) = _app.CreateAssigned(TestApp.Request(weight: 1));   // cước 15.000 → 10.500
+        _app.GoOut(t); _app.Delivery.CompleteDelivery(t.Id);
+        var today = _app.Time.GetLocalNow().DateTime;
+        Assert.Equal(10_500m, _app.Report.ShipperIncome("S002", today, today));
+        Assert.Equal(0m, _app.Report.ShipperIncome("S001", today, today));
+        Assert.Equal(0m, _app.Report.ShipperIncome("S002", today.AddDays(1), today.AddDays(2)));
+    }
+
+    [Fact]
+    public void Summary_FiltersByDate()
+    {
+        _app.Create();
+        _app.Time.Advance(TimeSpan.FromDays(10));
+        _app.Create();
+        var d = _app.Time.GetLocalNow().DateTime;
+        Assert.Equal(1, _app.Report.Summary(d, d).TotalOrders);
+        Assert.Equal(2, _app.Report.Summary(d.AddDays(-30), d).TotalOrders);
+    }
+
+    [Fact]
+    public void InvalidRange_Throws()
+    {
+        var d = DateTime.Today;
+        Assert.Throws<ValidationException>(() => _app.Report.Summary(d.AddDays(1), d));
+    }
+
+    [Fact]
+    public void SuccessRate_NoFinishedOrders_IsZero()
+    {
+        _app.Create();
+        var d = _app.Time.GetLocalNow().DateTime;
+        Assert.Equal(0m, _app.Report.SuccessRate(d, d));
+    }
+
+    [Fact]
+    public void Commission_OnlyForDelivered()
+    {
+        var o = _app.Create();
+        Assert.Throws<BusinessRuleException>(() => _app.Report.Commission(o));
+    }
+}
+
 public class OwnershipTests
 {
     private readonly TestApp _app = new();
